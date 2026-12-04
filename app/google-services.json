@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "207529204857",
+    "firebase_url": "https://tresenrayasmultijugador-aef6c-default-rtdb.firebaseio.com",
+    "project_id": "tresenrayasmultijugador-aef6c",
+    "storage_bucket": "tresenrayasmultijugador-aef6c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:207529204857:android:546b0d1f452c7d8bf808a8",
+        "android_client_info": {
+          "package_name": "com.example.tresenrayas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDETa_58vz9XrzesgGu7pw7ZMkXo8DEAFc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
