@@ -1,4 +1,4 @@
-package com.example.tresenrayas.ui.presentation.game
+package com.example.tresenrayas.ui.presentation.lobby
 
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -12,19 +12,20 @@ import com.example.tresenrayas.domain.model.Player
 import com.example.tresenrayas.domain.usecase.CreateGameUseCase
 import com.example.tresenrayas.domain.usecase.JoinGameUseCase
 import com.example.tresenrayas.domain.usecase.ObserveOpenGamesUseCase
+import com.example.tresenrayas.domain.usecase.SignInAnonymouslyUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class LobbyViewModel @Inject constructor(
     private val createGameUseCase: CreateGameUseCase,
     private val joinGameUseCase: JoinGameUseCase,
-    private val observeOpenGamesUseCase: ObserveOpenGamesUseCase
+    private val observeOpenGamesUseCase: ObserveOpenGamesUseCase,
+    private val signInAnonymouslyUseCase: SignInAnonymouslyUseCase
 ) : ViewModel() {
 
     sealed class LobbyState {
@@ -35,7 +36,10 @@ class LobbyViewModel @Inject constructor(
         data class Error(val message: String) : LobbyState()
     }
 
-    private val playerId = UUID.randomUUID().toString()
+    private var playerId: String = ""
+
+    var isReady by mutableStateOf(false)
+        private set
 
     var playerName by mutableStateOf("")
         private set
@@ -49,19 +53,25 @@ class LobbyViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             try {
+                playerId = signInAnonymouslyUseCase()
+                isReady = true
                 observeOpenGamesUseCase().collect { list ->
                     _openGames.value = list.filter { it.hostId != playerId }
                 }
             } catch (e: Exception) {
-                Log.e("TresEnRaya", "observeOpenGames falló", e)
+                Log.e("TresEnRaya", "Auth o lista falló", e)
+                _state.value = LobbyState.Error("No se pudo conectar: ${e.message}")
             }
         }
     }
 
+    fun consumeState() {
+        _state.value = LobbyState.Idle
+    }
     fun onPlayerNameChange(name: String) { playerName = name }
 
     fun createGame() {
-        if (playerName.isBlank()) return
+        if (!isReady || playerName.isBlank()) return
         viewModelScope.launch {
             _state.value = LobbyState.Loading
             try {
@@ -76,6 +86,7 @@ class LobbyViewModel @Inject constructor(
     }
 
     fun joinGame(gameId: String) {
+        if (!isReady) return
         if (playerName.isBlank()) {
             _state.value = LobbyState.Error("Escribí tu nombre primero")
             return

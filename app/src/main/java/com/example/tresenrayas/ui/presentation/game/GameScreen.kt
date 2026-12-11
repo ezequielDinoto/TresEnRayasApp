@@ -1,5 +1,5 @@
-package com.example.tresenrayas.ui.presentation.lobby
-
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,139 +34,78 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.tresenrayas.domain.model.CellValue
 import com.example.tresenrayas.domain.model.Game
 import com.example.tresenrayas.domain.model.GameStatus
+import com.example.tresenrayas.ui.presentation.lobby.GameOverActions
+import com.example.tresenrayas.ui.presentation.game.GameViewModel
 import com.example.tresenrayas.ui.presentation.theme.BackgroundDark
 import com.example.tresenrayas.ui.presentation.theme.BocaBlue
 import com.example.tresenrayas.ui.presentation.theme.BocaYellow
 import com.example.tresenrayas.ui.presentation.theme.SurfaceDark
-import com.example.tresenrayas.ui.presentation.game.GameViewModel
 
 @Composable
 fun GameScreen(
     gameId: String,
     playerId: String,
-    onExit: () -> Unit,                                  // 👈 nuevo
+    onExit: () -> Unit,
     viewModel: GameViewModel = hiltViewModel()
 ) {
     LaunchedEffect(gameId) {
         viewModel.startObserving(gameId, playerId)
     }
 
+    BackHandler { onExit() }
     val game by viewModel.game.collectAsState()
     val error by viewModel.error.collectAsState()
-
     val opponentLeft by viewModel.opponentLeft.collectAsState()
+
     Box(
-        modifier = Modifier.fillMaxSize().background(BackgroundDark),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BackgroundDark),
         contentAlignment = Alignment.Center
     ) {
-        if (opponentLeft) {
-            OpponentLeftMessage(onExit = onExit)
-        } else {
-            game?.let { g ->
-                // ... acá va todo tu Column actual, sin cambios
-            } ?: CircularProgressIndicator(color = BocaYellow)
-        }
-    }
-        game?.let { g ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                modifier = Modifier.padding(24.dp)
-            ) {
-                StatusBanner(game = g)
-                if (g.status is GameStatus.Waiting) {
-                    Text(
-                        text = "Código de partida",
-                        color = Color.White.copy(alpha = 0.6f)
-                    )
-                    SelectionContainer {
-                        Text(
-                            text = gameId,
-                            color = BocaYellow,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
+        when {
+            opponentLeft -> OpponentLeftMessage(onExit = onExit)
+
+            game == null -> CircularProgressIndicator(color = BocaYellow)
+
+            else -> {
+                val g = game!!
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp)
+                ) {
+                    StatusBanner(game = g)
+
+                    if (g.status is GameStatus.Waiting) {
+                        Text("Código de partida", color = Color.White.copy(alpha = 0.6f))
+                        SelectionContainer {
+                            Text(
+                                text = gameId,
+                                color = BocaYellow,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    BoardGrid(game = g, onCellClick = viewModel::makeMove)
+
+                    error?.let { Text(it, color = BocaYellow) }
+
+                    if (g.status is GameStatus.Finished) {
+                        GameOverActions(
+                            onRematch = viewModel::rematch,
+                            onExit = onExit
                         )
                     }
                 }
-                BoardGrid(game = g, onCellClick = viewModel::makeMove)
-                error?.let { Text(it, color = BocaYellow) }
-                if (g.status is GameStatus.Finished) {
-                    GameOverActions(
-                        onRematch = viewModel::rematch,
-                        onExit = onExit
-                    )
-                }
-            }
-        } ?: CircularProgressIndicator(color = BocaYellow)
-    }
-
-
-@Composable
-fun StatusBanner(game: Game) {
-    val xName = game.playerX.name
-    val oName = game.playerO?.name ?: "Rival"
-
-    val text = when (val s = game.status) {
-        is GameStatus.Waiting -> "Esperando rival..."
-        is GameStatus.Playing ->
-            "Turno de ${if (game.currentTurn == CellValue.X) xName else oName}"
-        is GameStatus.Finished -> when (s.winner) {
-            CellValue.X -> "¡Ganó $xName! 🏆"
-            CellValue.O -> "¡Ganó $oName! 🏆"
-            else -> "¡Empate! 🤝"
-        }
-    }
-
-    Text(
-        text = text,
-        color = BocaYellow,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold
-    )
-}
-
-@Composable
-fun BoardGrid(game: Game, onCellClick: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in 0..2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (col in 0..2) {
-                    val index = row * 3 + col
-                    Cell(
-                        value = game.board.cells[index],
-                        onClick = { onCellClick(index) }
-                    )
-                }
             }
         }
     }
 }
-
-@Composable
-fun Cell(value: CellValue, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(100.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceDark)
-            .border(2.dp, BocaBlue, RoundedCornerShape(12.dp))
-            .clickable(enabled = value == CellValue.EMPTY) { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = when (value) {
-                CellValue.X -> "✕"
-                CellValue.O -> "○"
-                CellValue.EMPTY -> ""
-            },
-            fontSize = 48.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (value == CellValue.X) BocaYellow else Color.White
-        )
-    }
-
-}
-
 
 @Composable
 fun OpponentLeftMessage(onExit: () -> Unit) {
@@ -195,4 +134,80 @@ fun OpponentLeftMessage(onExit: () -> Unit) {
     }
 }
 
+@Composable
+fun StatusBanner(game: Game) {
+    val xName = game.playerX.name
+    val oName = game.playerO?.name ?: "Rival"
 
+    val text = when (val s = game.status) {
+        is GameStatus.Waiting -> "Esperando rival..."
+        is GameStatus.Playing ->
+            "Turno de ${if (game.currentTurn == CellValue.X) xName else oName}"
+        is GameStatus.Finished -> when (s.winner) {
+            CellValue.X -> "¡Ganó $xName! 🏆"
+            CellValue.O -> "¡Ganó $oName! 🏆"
+            else -> "¡Empate! 🤝"
+        }
+    }
+
+    Text(
+        text = text,
+        color = BocaYellow,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+fun BoardGrid(game: Game, onCellClick: (Int) -> Unit) {
+    val winningLine = game.board.winningLine() ?: emptyList()
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in 0..2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (col in 0..2) {
+                    val index = row * 3 + col
+                    Cell(
+                        value = game.board.cells[index],
+                        isWinning = index in winningLine,
+                        onClick = { onCellClick(index) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun Cell(value: CellValue, isWinning: Boolean, onClick: () -> Unit) {
+    val background by animateColorAsState(
+        targetValue = if (isWinning) BocaYellow.copy(alpha = 0.2f) else SurfaceDark,
+        label = "cellBackground"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isWinning) BocaYellow else BocaBlue,
+        label = "cellBorder"
+    )
+
+    Box(
+        modifier = Modifier
+            .size(100.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(background)
+            .border(if (isWinning) 3.dp else 2.dp, borderColor, RoundedCornerShape(12.dp))
+            .clickable(enabled = value == CellValue.EMPTY) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = when (value) {
+                CellValue.X -> "✕"
+                CellValue.O -> "○"
+                CellValue.EMPTY -> ""
+            },
+            fontSize = 48.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (value == CellValue.X) BocaYellow else Color.White
+        )
+    }
+}

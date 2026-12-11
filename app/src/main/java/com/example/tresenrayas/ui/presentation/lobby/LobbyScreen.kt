@@ -1,5 +1,6 @@
-package com.example.tresenrayas.ui.presentation.game
+package com.example.tresenrayas.ui.presentation.lobby
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,19 +43,28 @@ import com.example.tresenrayas.ui.presentation.theme.BocaYellow
 @Composable
 fun LobbyScreen(
     viewModel: LobbyViewModel = hiltViewModel(),
-    onGameReady: (gameId: String, playerId: String) -> Unit
+    onGameReady: (gameId: String, playerId: String) -> Unit,
+    onExit: () -> Unit
 ) {
+
+    BackHandler { onExit() }
+
     val state by viewModel.state.collectAsState()
     val openGames by viewModel.openGames.collectAsState()
 
     LaunchedEffect(state) {
         when (val s = state) {
-            is LobbyViewModel.LobbyState.GameCreated -> onGameReady(s.gameId, s.playerId)
-            is LobbyViewModel.LobbyState.GameJoined -> onGameReady(s.gameId, s.playerId)
+            is LobbyViewModel.LobbyState.GameCreated -> {
+                onGameReady(s.gameId, s.playerId)
+                viewModel.consumeState()
+            }
+            is LobbyViewModel.LobbyState.GameJoined -> {
+                onGameReady(s.gameId, s.playerId)
+                viewModel.consumeState()
+            }
             else -> Unit
         }
     }
-
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = BocaYellow,
         unfocusedBorderColor = BocaBlue,
@@ -89,12 +99,14 @@ fun LobbyScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-
             Button(
                 onClick = viewModel::createGame,
+                enabled = viewModel.isReady,                    // 👈 nuevo
                 colors = ButtonDefaults.buttonColors(
                     containerColor = BocaYellow,
-                    contentColor = BocaBlue
+                    contentColor = BocaBlue,
+                    disabledContainerColor = BocaYellow.copy(alpha = 0.4f),   // 👈 opcional
+                    disabledContentColor = BocaBlue.copy(alpha = 0.6f)        // 👈 opcional
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
