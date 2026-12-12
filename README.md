@@ -13,6 +13,12 @@ Juego de **tres en raya multijugador en red** para Android, hecho con **Kotlin y
 - Borrado automático de partidas abandonadas
 - Interfaz en Jetpack Compose con colores azul y amarillo
 
+<img width="108" height="240" alt="1000090450" src="https://github.com/user-attachments/assets/dcce9a2f-e3a9-4c61-a296-c8173bdbbbfd" />
+
+<img width="108" height="240" alt="1000090451" src="https://github.com/user-attachments/assets/ba5037bc-b08f-4495-8629-41027dc949c2" />
+
+<img width="108" height="240" alt="1000090459" src="https://github.com/user-attachments/assets/8e0450a4-2abd-4627-af5b-6227ffcf3443" />
+
 ## 🛠️ Tecnologías
 
 | Área | Tecnología |
