@@ -11,7 +11,6 @@ Juego de **tres en raya multijugador en red** para Android, hecho con **Kotlin y
 - **Revancha** y botón para volver al lobby
 - Aviso cuando **el rival abandona** la partida
 - Borrado automático de partidas abandonadas
-- Splash screen animado (GIF)
 - Interfaz en Jetpack Compose con colores azul y amarillo
 
 ## 🛠️ Tecnologías
